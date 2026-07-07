@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Resume Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1a6b3c;
+  --black:#111;
+  --gray:#555;
+  --lgray:#888;
+  --border:#d0d0d0;
+  --bg:#f2f2f2;
+  --white:#fff;
+  --font:'Inter',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);display:flex;flex-direction:column;min-height:100vh;}
+
+/* TOP BAR */
+.topbar{
+  background:#1e1e1e;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 28px;position:sticky;top:0;z-index:200;gap:12px;flex-wrap:wrap;
+}
+.topbar-left{font-size:14px;font-weight:600;letter-spacing:.02em;}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.filename-wrap{display:flex;align-items:center;gap:6px;}
+.filename-wrap label{font-size:12px;color:#aaa;white-space:nowrap;}
+.filename-wrap input{
+  font-family:var(--font);font-size:12px;padding:6px 10px;
+  border:1px solid #444;border-radius:5px;background:#2e2e2e;color:#fff;
+  width:200px;outline:none;
+}
+.filename-wrap input:focus{border-color:#5b9bd5;}
+.btn{
+  font-family:var(--font);font-size:12px;font-weight:600;
+  padding:8px 16px;border-radius:6px;border:none;cursor:pointer;
+  transition:opacity .15s;white-space:nowrap;
+}
+.btn:hover{opacity:.85;}
+.btn-dl{background:#1a5276;color:#fff;}
+
+/* LAYOUT */
+.workspace{display:flex;width:100%;max-width:1360px;margin:0 auto;gap:24px;padding:24px 20px;align-items:flex-start;}
+
+/* EDITOR */
+.editor{width:360px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;}
+.ecard{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.ecard-head{
+  background:#eaf1f8;padding:9px 14px;
+  font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#1a5276;
+  display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;
+}
+.ecard-head .ch{font-size:10px;transition:transform .2s;}
+.ecard-head.shut .ch{transform:rotate(-90deg);}
+.ebody{padding:12px 14px;display:flex;flex-direction:column;gap:9px;}
+.ebody.off{display:none;}
+label{font-size:11px;font-weight:600;color:var(--lgray);display:block;margin-bottom:3px;}
+input[type=text],textarea{
+  width:100%;font-family:var(--font);font-size:12.5px;padding:7px 9px;
+  border:1px solid var(--border);border-radius:5px;color:var(--black);background:#fafafa;
+  resize:vertical;outline:none;transition:border-color .15s;
+}
+input[type=text]:focus,textarea:focus{border-color:#5b9bd5;background:#fff;}
+.ritem{background:#fafafa;border:1px solid var(--border);border-radius:7px;padding:11px;display:flex;flex-direction:column;gap:7px;position:relative;}
+.rm{position:absolute;top:7px;right:8px;background:none;border:none;color:#c0392b;font-size:14px;cursor:pointer;padding:0;}
+.addbtn{font-family:var(--font);font-size:12px;font-weight:600;color:#1a5276 ;background:none;border:1.5px dashed #5b9bd5;border-radius:6px;padding:7px;width:100%;cursor:pointer;text-align:center;}
+.addbtn:hover{background:#eaf1f8;}
+.chip-row{display:flex;gap:5px;}
+.chip-row input{flex:1;}
+.chip-row button{font-family:var(--font);font-size:11px;font-weight:600;padding:0 10px;border:none;background:#1a8cff;color:#fff;border-radius:5px;cursor:pointer;}
+.chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{font-size:11px;background:#eaf1f8;color:#1a5276 ;border-radius:20px;padding:3px 9px;display:flex;align-items:center;gap:3px;}
+.chip button{background:none;border:none;cursor:pointer;color:#999;font-size:12px;padding:0;line-height:1;}
+
+/* PREVIEW WRAP */
+.preview-wrap{flex:1;min-width:0;}
+.plabel{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--lgray);margin-bottom:10px;}
+
+/* ══════════════════════════════════
+   RESUME PAPER
+══════════════════════════════════ */
+#resume{
+  background:#fff;
+  width:100%;max-width:780px;margin:0 auto;
+  padding:48px 56px 56px;
+  font-family:'Inter',sans-serif;
+  font-size:11.5px;line-height:1.5;color:#222;
+}
+.r-name{font-size:28px;font-weight:800;color:#222;letter-spacing:-0.02em;line-height:1.1;margin-bottom:3px;}
+.r-role{font-size:12.5px;font-weight:400;color:#1a5276 ;margin-bottom:6px;}
+.r-contact{font-size:11px;color:#555;margin-bottom:22px;display:flex;flex-wrap:wrap;gap:3px 0;}
+.r-contact span{margin-right:6px;}
+.r-contact span+span::before{content:' ';margin-right:8px;}
+
+.r-sec{margin-bottom:22px;}
+.r-sec-title{
+  font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
+  color:#1a5276 ;border-bottom:1.5px solid #aac4d8;padding-bottom:3px;margin-bottom:10px;
+}
+
+/* summary */
+.r-summary{font-size:11.5px;color:#222;line-height:1.55;}
+
+/* skills */
+.r-skills{display:flex;flex-direction:column;gap:3px;}
+.r-skill-row{font-size:11px;color:#222;line-height:1.5;}
+.r-skill-row strong{font-weight:700;}
+
+/* experience */
+.r-job{margin-bottom:14px;}
+.r-job-title{font-size:12px;font-weight:700;color:#111;margin-bottom:1px;}
+.r-job-meta{font-size:10.5px;color:#888;margin-bottom:5px;font-style:italic;}
+.r-job-bullets{list-style:none;padding:0;}
+.r-job-bullets li{font-size:11px;color:#222;padding-left:14px;position:relative;margin-bottom:2px;line-height:1.5;}
+.r-job-bullets li::before{content:'–';position:absolute;left:0;color:#444;}
+
+/* education */
+.r-edu{margin-bottom:10px;}
+.r-edu-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.r-edu-degree{font-size:12px;font-weight:700;color:#111;}
+.r-edu-school{font-size:12px;font-weight:700;color:#1a5276;}
+.r-edu-meta{font-size:10.5px;color:#888;font-style:italic;margin-bottom:2px;}
+.r-edu-note{font-size:11px;color:#444;}
+
+@media print{
+  body,html{background:#fff;}
+  .topbar,.editor,.plabel{display:none!important;}
+  .workspace{padding:0;max-width:none;}
+  #resume{padding:0;border:none;max-width:100%;box-shadow:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">Resume Builder</div>
+  <div class="topbar-right">
+    <div class="filename-wrap">
+      <label>Filename:</label>
+      <input type="text" id="pdf-name" value="Swarali_Yadav_Resume" placeholder="filename"/>
+    </div>
+    <button class="btn btn-dl" onclick="downloadPDF()">⬇ Download PDF</button>
+  </div>
+</div>
+
+<div class="workspace">
+
+  <!-- EDITOR -->
+  <div class="editor">
+
+    <div class="ecard">
+      <div class="ecard-head" onclick="tog(this)">Basics <span class="ch">▾</span></div>
+      <div class="ebody">
+        <div><label>Full Name</label><input type="text" id="name" value="SWARALI YADAV" oninput="sync()"/></div>
+        <div><label>Role / Title</label><input type="text" id="role" value="Product Analytics" oninput="sync()"/></div>
+        <div><label>Email</label><input type="text" id="email" value="hire.swarali.yadav@gmail.com" oninput="sync()"/></div>
+        <div><label>Phone</label><input type="text" id="phone" value="" placeholder="+91 XXXXX XXXXX" oninput="sync()"/></div>
+        <div><label>Location</label><input type="text" id="loc" value="Mumbai, India" oninput="sync()"/></div>
+        <div><label>LinkedIn / Website</label><input type="text" id="li" value="www.linkedin.com/in/yadavswarali" oninput="sync()"/></div>
+      </div>
+    </div>
+
+    <div class="ecard">
+      <div class="ecard-head" onclick="tog(this)">Professional Summary <span class="ch">▾</span></div>
+      <div class="ebody">
+        <textarea id="summary" rows="5" oninput="sync()">Hands-on ownership across 6+ digital products: LMS platforms, EdTech mobile apps, admin systems, and sales workflow tools. Specialise in translating behavioural data into prioritised product decisions, with direct experience in PRD writing, event instrumentation, user flow design, funnel analysis, and feature-level A/B thinking.</textarea>
+      </div>
+    </div>
+
+    <div class="ecard">
+      <div class="ecard-head" onclick="tog(this)">Core Skills <span class="ch">▾</span></div>
+      <div class="ebody" id="skills-ed"></div>
+    </div>
+
+    <div class="ecard">
+      <div class="ecard-head" onclick="tog(this)">Experience <span class="ch">▾</span></div>
+      <div class="ebody" id="exp-ed"></div>
+    </div>
+
+    <div class="ecard">
+      <div class="ecard-head" onclick="tog(this)">Education <span class="ch">▾</span></div>
+      <div class="ebody" id="edu-ed"></div>
+    </div>
+
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-wrap">
+    <div class="plabel">Live Preview</div>
+    <div id="resume"></div>
+  </div>
+</div>
+
+<script>
+/* ── DATA ── */
+const D = {
+  skills:[
+    {cat:'Product', items:['PRD Writing','Feature Specification','User Flow Design','Product Discovery','Roadmapping','Acceptance Criteria','Go-To-Market Strategy']},
+    {cat:'Analytics', items:['Behavioural Data Analysis','Event Instrumentation','Funnel & Retention Analysis','Mixpanel','Google Analytics','Power BI']},
+    {cat:'Technical', items:['SQL','Figma','System Architecture','IA Design','API Fundamentals','LLM Workflows']}
+  ],
+  experience:[
+    {
+      title:'Product Analytics',company:'HomeRevise EdTech',
+      date:'Dec 2025 – Present | Mumbai, India',
+      bullets:[
+        'Designed a 57-event tracking taxonomy across 7 user journeys, enabling the team\'s first structured funnel & retention visibility.',
+        'Designed & shipped a paid feature tier, defined access control matrix, data model, and full PRD spec; feature directly supports monetization and differentiated product value.',
+        'Rebuilt the student onboarding flow (6-screen adaptive experience), defined onboarding logic, user journeys, and goal setting UX, replacing a broken first-time experience.',
+        'Owned end-to-end product design for LMS, defined IA, role-based workflows, gamification system, wireframes, and system architecture, contributing to a 30% increase in enrolment conversions.',
+        'Analysed 10K+ student interactions in Mixpanel to identify drop-off points and feature discoverability gaps, supporting a projected 25% increase in active user engagement.',
+        'Designed and shipped admin panels for HomeRevise study app, and a leads management system, covering student, batch, course, certificate, attendance, and pricing workflows.',
+        'Contributed to a product launch in under 45 days across full product lifecycle; from discovery and spec to stakeholder sign-off.'
+      ]
+    },
+    {
+      title:'Brand Strategy & Analytics',company:'HHC',
+      date:'Mar 2025 – Dec 2025 | Mumbai, India',
+      bullets:[
+        'Conducted audience behaviour, competitor, and engagement analysis for digital wellness products; identifying content themes that contributed to a 22% increase in Instagram engagement.',
+        'Optimized communication strategy and digital product positioning through customer feedback and demographic analysis, contributing to an 18% improvement in lead engagement.'
+      ]
+    },
+    {
+      title:'Senior Associate – Customer Operations',company:'CashKaro.com',
+      date:'Jan 2021 – Jul 2023 | Delhi, India',
+      bullets:[
+        'Identified recurring issue patterns through trend analysis, contributing to a ~20–25% reduction in repeat escalations.',
+        'Built reporting and tracking processes that improved issue visibility and reduced manual follow-up dependency, improving turnaround time by ~15%.',
+        'Diagnosed a CRM-to-campaign data mapping failure that caused a 25,000-user commission error, traced the breakthrough campaign data and flagged the root cause, sparking a broader interest in data-driven product thinking.'
+      ]
+    }
+  ],
+  education:[
+    {degree:'Master of Computer Applications (MCA)',school:'K J Somaiya Institute of Management',meta:'Aug 2024 – Apr 2026 · CGPA: 8.55',note:'Recipient of the Bharat Seats Scholarship, Rotary Scholarship, Women\'s Scholarship & University Scholarship'},
+    {degree:'Bachelor of Science (B.Sc.), Mathematics',school:'University of Mumbai',meta:'',note:'Student Council | Event Management'}
+  ]
+};
+
+/* ── EDITOR RENDERS ── */
+function renderSkills(){
+  const el=document.getElementById('skills-ed'); el.innerHTML='';
+  D.skills.forEach((sk,i)=>{
+    const d=document.createElement('div'); d.className='ritem';
+    const chips=sk.items.map((it,j)=>`<span class="chip">${x(it)}<button onclick="rmSkillItem(${i},${j})">×</button></span>`).join('');
+    d.innerHTML=`
+      <button class="rm" onclick="rmSkillGroup(${i})">✕</button>
+      <div><label>Category</label><input type="text" value="${x(sk.cat)}" oninput="D.skills[${i}].cat=this.value;sync()"/></div>
+      <div class="chips" id="chips-${i}">${chips}</div>
+      <div class="chip-row">
+        <input type="text" id="ci-${i}" placeholder="Add skill…" onkeydown="if(event.key==='Enter')addSkillItem(${i})"/>
+        <button onclick="addSkillItem(${i})">Add</button>
+      </div>`;
+    el.appendChild(d);
+  });
+  const b=document.createElement('button'); b.className='addbtn'; b.textContent='+ Add Category';
+  b.onclick=()=>{D.skills.push({cat:'',items:[]});renderSkills();sync();};
+  el.appendChild(b);
+}
+
+function renderExp(){
+  const el=document.getElementById('exp-ed'); el.innerHTML='';
+  D.experience.forEach((j,i)=>{
+    const d=document.createElement('div'); d.className='ritem';
+    d.innerHTML=`
+      <button class="rm" onclick="rmExp(${i})">✕</button>
+      <div><label>Title</label><input type="text" value="${x(j.title)}" oninput="D.experience[${i}].title=this.value;sync()"/></div>
+      <div><label>Company</label><input type="text" value="${x(j.company)}" oninput="D.experience[${i}].company=this.value;sync()"/></div>
+      <div><label>Date & Location</label><input type="text" value="${x(j.date)}" oninput="D.experience[${i}].date=this.value;sync()"/></div>
+      <div><label>Bullets (one per line)</label><textarea rows="6" oninput="D.experience[${i}].bullets=this.value.split('\\n').filter(b=>b.trim());sync()">${x(j.bullets.join('\n'))}</textarea></div>`;
+    el.appendChild(d);
+  });
+  const b=document.createElement('button'); b.className='addbtn'; b.textContent='+ Add Experience';
+  b.onclick=()=>{D.experience.push({title:'',company:'',date:'',bullets:[]});renderExp();sync();};
+  el.appendChild(b);
+}
+
+function renderEdu(){
+  const el=document.getElementById('edu-ed'); el.innerHTML='';
+  D.education.forEach((e,i)=>{
+    const d=document.createElement('div'); d.className='ritem';
+    d.innerHTML=`
+      <button class="rm" onclick="rmEdu(${i})">✕</button>
+      <div><label>Degree</label><input type="text" value="${x(e.degree)}" oninput="D.education[${i}].degree=this.value;sync()"/></div>
+      <div><label>School</label><input type="text" value="${x(e.school)}" oninput="D.education[${i}].school=this.value;sync()"/></div>
+      <div><label>Date / CGPA</label><input type="text" value="${x(e.meta)}" oninput="D.education[${i}].meta=this.value;sync()"/></div>
+      <div><label>Note / Honours</label><input type="text" value="${x(e.note)}" oninput="D.education[${i}].note=this.value;sync()"/></div>`;
+    el.appendChild(d);
+  });
+  const b=document.createElement('button'); b.className='addbtn'; b.textContent='+ Add Education';
+  b.onclick=()=>{D.education.push({degree:'',school:'',meta:'',note:''});renderEdu();sync();};
+  el.appendChild(b);
+}
+
+/* ── CRUD ── */
+function rmSkillGroup(i){D.skills.splice(i,1);renderSkills();sync();}
+function addSkillItem(i){const inp=document.getElementById(`ci-${i}`);const v=inp.value.trim();if(!v)return;D.skills[i].items.push(v);inp.value='';renderSkills();sync();}
+function rmSkillItem(i,j){D.skills[i].items.splice(j,1);renderSkills();sync();}
+function rmExp(i){D.experience.splice(i,1);renderExp();sync();}
+function rmEdu(i){D.education.splice(i,1);renderEdu();sync();}
+
+/* ── PREVIEW SYNC ── */
+function sync(){
+  const name=g('name'),role=g('role'),email=g('email'),loc=g('loc'),li=g('li'),summary=g('summary');
+  const phone=g('phone');
+const contact=[
+  email ? `<span>✉ ${x(email)}</span>` : '',
+  phone ? `<span>📞 ${x(phone)}</span>` : '',
+li ? `<span>🔗 <a href="https://${li.replace(/^https?:\/\//,'')}" target="_blank" style="color:#1a5276 ;text-decoration:none;">${x(li)}</a></span>` : '',
+  loc   ? `<span>📍 ${x(loc)}</span>`   : ''
+].filter(Boolean).join('');
+
+  const skillsHtml=D.skills.map(sk=>
+    `<div class="r-skill-row"><strong>${x(sk.cat)}:</strong> ${x(sk.items.join(' · '))}</div>`
+  ).join('');
+
+  const expHtml=D.experience.map(j=>`
+    <div class="r-job">
+      <div class="r-job-title">${x(j.title)}</div>
+      ${j.company||j.date?`<div class="r-job-meta">${x(j.company)}${j.company&&j.date?' | ':''}${x(j.date)}</div>`:''}
+      <ul class="r-job-bullets">${j.bullets.filter(b=>b.trim()).map(b=>`<li>${x(b)}</li>`).join('')}</ul>
+    </div>`).join('');
+
+  const eduHtml=D.education.map(e=>`
+    <div class="r-edu">
+      <div class="r-edu-top">
+        <span class="r-edu-degree">${x(e.degree)}</span>
+        ${e.school?`<span style="font-size:12px;color:#444;"> · </span><span class="r-edu-school">${x(e.school)}</span>`:''}
+      </div>
+      ${e.meta?`<div class="r-edu-meta">${x(e.meta)}</div>`:''}
+      ${e.note?`<div class="r-edu-note">${x(e.note)}</div>`:''}
+    </div>`).join('');
+
+  document.getElementById('resume').innerHTML=`
+    <div class="r-name">${x(name)}</div>
+    ${role?`<div class="r-role">${x(role)}</div>`:''}
+    <div class="r-contact">${contact}</div>
+
+    ${summary?`<div class="r-sec"><div class="r-sec-title">Professional Summary</div><div class="r-summary">${x(summary)}</div></div>`:''}
+
+    ${D.skills.length?`<div class="r-sec"><div class="r-sec-title">Core Skills</div><div class="r-skills">${skillsHtml}</div></div>`:''}
+
+    ${D.experience.length?`<div class="r-sec"><div class="r-sec-title">Experience</div>${expHtml}</div>`:''}
+
+    ${D.education.length?`<div class="r-sec"><div class="r-sec-title">Education</div>${eduHtml}</div>`:''}
+  `;
+}
+
+/* ── PDF DOWNLOAD ── */
+function downloadPDF(){
+  const fname=(document.getElementById('pdf-name').value.trim()||'Resume')+'.pdf';
+  const el=document.getElementById('resume');
+  const opt={
+    margin:[10,10,10,10],
+    filename:fname,
+    image:{type:'jpeg',quality:0.98},
+    html2canvas:{scale:2,useCORS:true,letterRendering:true},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  };
+  html2pdf().set(opt).from(el).save();
+}
+
+/* ── UTILS ── */
+function g(id){return document.getElementById(id)?.value||'';}
+function x(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function tog(h){h.classList.toggle('shut');h.nextElementSibling.classList.toggle('off');}
+
+/* ── INIT ── */
+renderSkills(); renderExp(); renderEdu(); sync();
+</script>
+</body>
+</html>
